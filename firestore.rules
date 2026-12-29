@@ -1,0 +1,251 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId
+        && data.userId == request.auth.uid
+        && data.email is string
+        && data.email.size() <= 254;
+    }
+
+    function isValidUserFarmSync(data, userId) {
+      return data.userId == userId
+        && data.userId == request.auth.uid
+        && data.id is string
+        && data.id.size() <= 64
+        && data.payloadJson is string
+        && data.payloadJson.size() <= 800000
+        && data.updatedAt is string;
+    }
+
+    function isValidFarmBatchRecord(data, userId) {
+      return data.userId == userId
+        && data.userId == request.auth.uid
+        && data.id is string
+        && data.id.size() <= 128
+        && data.name is string
+        && data.name.size() <= 150
+        && data.startDate is string;
+    }
+
+    // User profile document
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidUserProfile(incoming(), userId);
+      allow delete: if isOwner(userId);
+
+      // Full sync payload subcollection
+      match /sync/{syncId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidUserFarmSync(incoming(), userId);
+        allow update: if isOwner(userId) && isValidUserFarmSync(incoming(), userId);
+        allow delete: if isOwner(userId);
+      }
+
+      // Individual batch summaries subcollection
+      match /batches/{batchId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidFarmBatchRecord(incoming(), userId);
+        allow update: if isOwner(userId) && isValidFarmBatchRecord(incoming(), userId);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Granular Farm Collections with strict user-level authorization
+    function isDocOwner() {
+      return isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+    function isCreateOwner() {
+      return isSignedIn() && incoming().userId == request.auth.uid;
+    }
+
+    match /farms/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /flocks/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /daily_records/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /treatments/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /vaccinations/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /supplements/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /cases/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /case_images/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /observations/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /weights/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /mortality/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /feed_records/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /water_records/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /environment_records/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /products/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /inventory/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /ai_recommendations/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+    match /alerts/{docId} {
+      allow read, update, delete: if isDocOwner();
+      allow create: if isCreateOwner();
+    }
+
+    // Shared Batches for real-time collaborative access between authenticated Google accounts via shareCode
+    function isSharedBatchMember(shareCode) {
+      return isSignedIn() && exists(/databases/$(database)/documents/shared_batches/$(shareCode)/members/$(request.auth.uid));
+    }
+
+    function isSharedBatchOwner(shareCode) {
+      return isSignedIn() && get(/databases/$(database)/documents/shared_batches/$(shareCode)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidSharedBatch(data, shareCode) {
+      let requiredKeys = ['shareCode', 'batchId', 'batchName', 'ownerId', 'createdByEmail', 'updatedByUid', 'updatedByEmail', 'revision', 'createdAt', 'updatedAt', 'package'];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.shareCode == shareCode
+        && data.batchId is string && data.batchId.size() > 0 && data.batchId.size() <= 128
+        && data.batchName is string && data.batchName.size() <= 150
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.createdByEmail is string && data.createdByEmail.size() <= 254
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+        && data.updatedByEmail is string && data.updatedByEmail.size() <= 254
+        && data.revision is int && data.revision >= 1
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time
+        && data.package is map && data.package.batch is map && data.package.size() <= 25;
+    }
+
+    function isValidSharedMember(data, userId) {
+      let requiredKeys = ['userId', 'email', 'displayName', 'role', 'joinedAt'];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.email is string && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.role in ['owner', 'collaborator']
+        && data.joinedAt is timestamp && data.joinedAt == request.time;
+    }
+
+    match /shared_batches/{shareCode} {
+      // Exact invite-code lookup only (no public listing or scraping)
+      allow get: if isSignedIn() && isValidId(shareCode);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(shareCode)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().revision == 1
+        && isValidSharedBatch(incoming(), shareCode);
+      allow update: if isSignedIn()
+        && isValidId(shareCode)
+        && (resource.data.ownerId == request.auth.uid || isSharedBatchMember(shareCode))
+        && incoming().ownerId == resource.data.ownerId
+        && incoming().createdAt == resource.data.createdAt
+        && incoming().shareCode == resource.data.shareCode
+        && incoming().batchId == resource.data.batchId
+        && incoming().revision == resource.data.revision + 1
+        && isValidSharedBatch(incoming(), shareCode);
+      allow delete: if isSignedIn()
+        && isValidId(shareCode)
+        && resource.data.ownerId == request.auth.uid;
+
+      match /members/{userId} {
+        allow get: if isSignedIn() && isValidId(shareCode) && isValidId(userId) && (
+          request.auth.uid == userId
+          || isSharedBatchOwner(shareCode)
+          || isSharedBatchMember(shareCode)
+        );
+        allow list: if isSignedIn() && isValidId(shareCode) && (
+          isSharedBatchOwner(shareCode)
+          || isSharedBatchMember(shareCode)
+        );
+        allow create: if isSignedIn()
+          && isValidId(shareCode)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && isValidSharedMember(incoming(), userId)
+          && (
+            (incoming().role == 'owner' && getAfter(/databases/$(database)/documents/shared_batches/$(shareCode)).data.ownerId == request.auth.uid)
+            || (incoming().role == 'collaborator' && exists(/databases/$(database)/documents/shared_batches/$(shareCode)))
+          );
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(shareCode) && isValidId(userId) && (
+          request.auth.uid == userId
+          || isSharedBatchOwner(shareCode)
+        );
+      }
+    }
+  }
+}

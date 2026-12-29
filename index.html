@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>POULTRY FARM EXPERT — المربي والمدير الذكي لحقول الدجاج</title>
+    <meta name="description" content="نظام ذكي متكامل لإدارة ومتابعة حقول الدجاج اللاحم، السجل اليومي، تشخيص الأمراض، حساب الأداء والمصروفات والأرباح" />
+    <meta property="og:title" content="POULTRY FARM EXPERT — المربي والمدير الذكي لحقول الدجاج" />
+    <meta property="og:description" content="نظام ذكي متكامل لإدارة ومتابعة حقول الدجاج اللاحم، السجل اليومي، تشخيص الأمراض، حساب الأداء والمصروفات والأرباح" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#059669" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Farm Manager" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+      // Self-healing recovery function in case of stale cache or network errors
+      window.clearAppCacheAndReload = function() {
+        try {
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(regs) {
+              for (var i = 0; i < regs.length; i++) regs[i].unregister();
+            });
+          }
+          if ('caches' in window) {
+            caches.keys().then(function(names) {
+              for (var j = 0; j < names.length; j++) caches.delete(names[j]);
+            });
+          }
+        } catch (e) {}
+        setTimeout(function() {
+          window.location.reload(true);
+        }, 150);
+      };
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('/sw.js').then(function(reg) {
+            // Check for updates on every page load
+            if (reg) {
+              reg.update();
+            }
+          }).catch(function(err) {
+            console.log('SW registration skipped:', err);
+          });
+        });
+      }
+    </script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-emerald-500 selection:text-white" style="background-color: #020617; margin: 0;">
+    <div id="root">
+      <!-- Fallback splash screen: Ensures the page is never blank while assets download -->
+      <div style="min-height: 100vh; background-color: #020617; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Cairo', system-ui, -apple-system, sans-serif; color: #f8fafc; text-align: center; padding: 24px; box-sizing: border-box;">
+        <div style="font-size: 54px; margin-bottom: 16px; filter: drop-shadow(0 4px 12px rgba(16, 185, 129, 0.3));">🐔</div>
+        <h1 style="font-size: 22px; font-weight: 800; color: #10b981; margin: 0 0 8px 0; letter-spacing: -0.5px;">POULTRY FARM EXPERT</h1>
+        <p style="font-size: 13px; color: #94a3b8; margin: 0 0 24px 0; max-width: 320px; line-height: 1.6;">جاري تشغيل وتحميل النظام الذكي للمزرعة...</p>
+        <div style="width: 42px; height: 42px; border: 3px solid #1e293b; border-top: 3px solid #10b981; border-radius: 50%; animation: spin 0.9s linear infinite;"></div>
+        <div id="app-recovery-btn" style="display: none; margin-top: 28px;">
+          <button onclick="window.clearAppCacheAndReload()" style="padding: 12px 24px; background: linear-gradient(135deg, #059669, #10b981); color: white; border: none; border-radius: 14px; font-weight: 700; cursor: pointer; font-size: 13px; font-family: inherit; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);">
+            🔄 إعادة تحديث وتشغيل التطبيق
+          </button>
+        </div>
+      </div>
+      <style>
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+      </style>
+      <script>
+        // Show recovery button if React hasn't mounted after 3.8 seconds
+        setTimeout(function() {
+          var btn = document.getElementById('app-recovery-btn');
+          if (btn) btn.style.display = 'block';
+        }, 3800);
+      </script>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

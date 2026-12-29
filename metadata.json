@@ -1,0 +1,6 @@
+{
+  "name": "POULTRY FARM EXPERT — المربي والمدير الذكي لحقول الدجاج",
+  "description": "نظام ذكي متكامل لإدارة ومتابعة حقول الدجاج اللاحم، السجل اليومي، تشخيص الأمراض، حساب الأداء والمصروفات والأرباح",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
